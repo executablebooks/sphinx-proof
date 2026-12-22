@@ -27,13 +27,21 @@ latex_admonition_end = "\\end{sphinxadmonition}" + CR
 
 
 def visit_latex_admonition(self) -> None:
+    if not hasattr(self, "_proof_admonition_starts"):
+        self._proof_admonition_starts = []
+    # Track this box's start index so nested sphinxadmonition boxes do not
+    # steal the outer box's title on departure.
+    self._proof_admonition_starts.append(len(self.body))
     self.body.append(latex_admonition_start)
     # Write figures inside the box as [H] rather than floats, which LaTeX
     # rejects there, as Sphinx does for its own admonitions
     self.no_latex_floats += 1
 
 
-def depart_latex_admonition(self) -> None:
+def depart_latex_admonition(self, title: str = "") -> None:
+    idx = self._proof_admonition_starts.pop() + 2
+    if title:
+        self.body.insert(idx, title)
     self.body.append(latex_admonition_end)
     self.no_latex_floats -= 1
 
@@ -52,9 +60,7 @@ def depart_enumerable_node(self, node: Node) -> None:
     realtyp = node.attributes.get("realtype", "")
     if isinstance(self, LaTeXTranslator):
         number = get_node_number(self, node, countertyp)
-        idx = list_rindex(self.body, latex_admonition_start) + 2
-        self.body.insert(idx, f"{realtyp.title()} {number}")
-        depart_latex_admonition(self)
+        depart_latex_admonition(self, f"{realtyp.title()} {number}")
     else:
         # Find index in list of 'Proof #'
         number = get_node_number(self, node, countertyp)
@@ -76,9 +82,7 @@ def depart_unenumerable_node(self, node: Node) -> None:
     realtyp = node.attributes.get("realtype", "")
     id = node.attributes.get("ids", [""])[0]
     if isinstance(self, LaTeXTranslator):
-        idx = list_rindex(self.body, latex_admonition_start) + 2
-        self.body.insert(idx, f"{realtyp.title()}")
-        depart_latex_admonition(self)
+        depart_latex_admonition(self, f"{realtyp.title()}")
     else:
         # use the id to find the correct title location
         search_str = f'<p class="admonition-title" id="{id}">'

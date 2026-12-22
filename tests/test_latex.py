@@ -65,3 +65,31 @@ def test_latex_figure_in_admonition(app):
         # Figures after the boxes float again, so the counter was restored
         "fig-outside": ("htbp", 0),
     }
+
+
+@pytest.mark.sphinx("latex", testroot="latexnested")
+def test_latex_nested_admonition_titles(app):
+    """Nested prf boxes and prf:proof must keep each box's own title (#171)."""
+    app.build()
+    tex = (app.outdir / "sphinx-prooftest.tex").read_text(encoding="utf8")
+
+    headers = re.findall(r"\\begin\{sphinxadmonition\}\{note\}([^\n]*)", tex)
+    assert headers == [
+        "{Theorem 1 (A theorem with a nested lemma)}",
+        "{Lemma 1 (A lemma inside a theorem)}",
+        "{Theorem 2 (A theorem with an unnumbered definition)}",
+        "{Definition (An unnumbered definition)}",
+        "{Remark (An unnumbered remark)}",
+        "{Corollary 1 (A corollary inside a remark)}",
+        "{Theorem 3 (Outer theorem)}",
+        "",
+        "{Theorem 4 (A theorem with a note)}",
+        "{Note:}",
+        "{Theorem 5}",
+        "{Lemma 2}",
+    ]
+    assert re.search(
+        r"\\begin\{sphinxadmonition\}\{note\}\n"
+        r"(?:\\sphinxAtStartPar\n)?Proof\. Inner proof\.",
+        tex,
+    )
